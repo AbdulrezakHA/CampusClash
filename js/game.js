@@ -4499,9 +4499,17 @@ const UI = {
     }
   }
 };
+/* two-step exit: first press asks, second press quits (avoids closing the game by accident during a demo) */
+function doExit(btn) {
+  if (!window.desktop) return;
+  if (btn.dataset.armed) { window.desktop.quit(); return; }
+  const lab = btn.textContent; btn.dataset.armed = '1'; btn.textContent = 'PRESS AGAIN TO EXIT';
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = lab; }, 3000);
+}
 const MENUACT = {
   run(a) {
     SFX.click();
+    if (a === 'exit') return doExit($('#mainList [data-act=exit]'));
     if (a === 'play') { $('#mainList').classList.add('hidden'); $('#playList').classList.remove('hidden'); NAV.set([...$('#playList').children]); }
     else if (a === 'back') this.back();
     else if (a === '2p' || a === 'cpu' || a === 'training') G.toSelect(a);
@@ -4696,11 +4704,16 @@ async function boot() {
   if (ASSET_ISSUES.length) $('#loadwarn').textContent = 'Could not load: ' + ASSET_ISSUES.join(', ') + ' — fallback graphics in use for those.';
   UI.ready = true;
   if (KEYS_MIGRATED) setTimeout(() => UI.toast('CONTROLS UPDATED', 'NEW KEYS FOR SPECIAL 1 / 2 / 3'), 800);
+  if (window.desktop) {   // desktop app only: EXIT buttons (the browser build has none, the tab can simply be closed)
+    for (const [list, label] of [[$('#mainList'), 'EXIT GAME'], [$('#pausePanel'), 'EXIT GAME']]) {
+      const b = document.createElement('button'); b.className = 'mbtn'; b.dataset.act = 'exit'; b.textContent = label; list.appendChild(b);
+    }
+  }
   document.querySelectorAll('#mainList .mbtn, #playList .mbtn').forEach(b => b.onclick = () => MENUACT.run(b.dataset.act));
   document.querySelectorAll('#pausePanel .mbtn').forEach(b => b.onclick = () => {
     SFX.click(); const a = b.dataset.act;
     if (a === 'resume') G.resume(); else if (a === 'restart') { UI.closeAll(); G.rematch(); } else if (a === 'moves') { UI.howTab = 'fighters'; UI.open('ov-howto'); }
-    else if (a === 'settings') UI.open('ov-settings'); else if (a === 'fullscreen') toggleFS(); else if (a === 'quit') G.toMenu();
+    else if (a === 'settings') UI.open('ov-settings'); else if (a === 'fullscreen') toggleFS(); else if (a === 'quit') G.toMenu(); else if (a === 'exit') doExit(b);
   });
   $('#muteBtn').onclick = () => { S.mute = !S.mute; saveS(); AU.apply(); applyVisual(); SFX.click(); };
   $('#fsBtn').onclick = () => { SFX.click(); toggleFS(); };

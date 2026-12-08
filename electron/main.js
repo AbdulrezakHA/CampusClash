@@ -1,5 +1,5 @@
 // Campus Clash desktop wrapper: opens the game fullscreen, offline, with sound working from a controller press.
-const { app, BrowserWindow, protocol, net, Menu } = require('electron');
+const { app, BrowserWindow, protocol, net, Menu, ipcMain } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
@@ -19,7 +19,7 @@ function createWindow() {
     width: 1280, height: 720, fullscreen: true, backgroundColor: '#05030b',
     title: 'Campus Clash', autoHideMenuBar: true,
     icon: path.join(ROOT, 'assets', 'icon.png'),
-    webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false }
+    webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.js') }
   });
   win.loadURL('app://game/index.html');
   // F11 = toggle fullscreen, Ctrl+Q = quit, F12 = dev tools (Esc stays the in-game pause key)
@@ -30,6 +30,8 @@ function createWindow() {
     else if (input.control && input.key.toLowerCase() === 'q') { app.quit(); }
   });
 }
+
+ipcMain.on('cc-quit', () => app.quit());
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);

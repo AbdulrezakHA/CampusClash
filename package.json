@@ -7,7 +7,9 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "build": "electron-packager . \"Campus Clash\" --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=assets/icon.ico --ignore=^/dist --ignore=^/\\.git"
+    "build": "electron-packager . \"Campus Clash\" --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=assets/icon.ico --ignore=^/dist --ignore=^/\\.git",
+    "browser": "node tools/serve.js",
+    "single": "node tools/build-single.js"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
