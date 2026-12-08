@@ -1,0 +1,18 @@
+{
+  "name": "campus-clash",
+  "productName": "Campus Clash",
+  "version": "2.0.0",
+  "description": "Campus Clash: University Showdown - local 2-player fighting game (keyboard + PS5 controller)",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-packager . \"Campus Clash\" --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=assets/icon.ico --ignore=^/dist --ignore=^/\\.git"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
+    "electron": "^45.6.1"
+  }
+}
