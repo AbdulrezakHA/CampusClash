@@ -17,10 +17,12 @@ protocol.registerSchemesAsPrivileged([
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280, height: 720, fullscreen: true, backgroundColor: '#05030b',
-    title: 'Campus Clash', autoHideMenuBar: true,
+    title: 'Campus Clash', autoHideMenuBar: true, show: false,
     icon: path.join(ROOT, 'assets', 'icon.png'),
     webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.js') }
   });
+  win.once('ready-to-show', () => { win.show(); win.focus(); });
+  win.webContents.once('did-finish-load', () => { win.show(); win.focus(); win.webContents.focus(); });
   win.loadURL('app://game/index.html');
   // F11 = toggle fullscreen, Ctrl+Q = quit, F12 = dev tools (Esc stays the in-game pause key)
   win.webContents.on('before-input-event', (e, input) => {

@@ -231,7 +231,28 @@ const PAD = {
   prevAct: {},    // gamepad.index -> Set of actions held last frame (in the current context)
   ctx: {},        // gamepad.index -> 'fight' | 'menu'
   rep: {},        // gamepad.index -> menu auto-repeat counters
+  dbg: null,
+  /* F9 = controller diagnostics: shows every gamepad the browser reports and which buttons it sees pressed */
+  debug() {
+    if (this.dbg) { this.dbg.remove(); this.dbg = null; return; }
+    const d = this.dbg = document.createElement('div');
+    d.style.cssText = 'position:absolute;left:10px;top:10px;z-index:99;background:rgba(0,0,0,.85);color:#7dff9b;font:16px monospace;padding:10px 14px;border:2px solid #7dff9b;white-space:pre;pointer-events:none;max-width:1000px';
+    $('#stage').appendChild(d);
+  },
+  debugText() {
+    const L = ['CONTROLLER DIAGNOSTICS (F9 to close)', 'window focus: ' + document.hasFocus()];
+    let pads = []; try { pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; } catch (e) { L.push('getGamepads error: ' + e.message); }
+    if (!pads.length) L.push('', 'NO CONTROLLER REPORTED BY THE BROWSER.', '- press any button on the controller (game window must be in front)', '- close Steam / DS4Windows / other controller apps', '- unplug and replug the controller');
+    for (const g of pads) {
+      const down = g.buttons.map((b, k) => (b.pressed || b.value > 0.5) ? k : null).filter(k => k !== null);
+      const sl = this.slots[g.index];
+      L.push('', '#' + g.index + ' ' + g.id, '   mapping: ' + (g.mapping || 'raw') + ' | buttons: ' + g.buttons.length + ' | axes: ' + g.axes.length,
+        '   pressed: [' + down.join(',') + ']  player slot: ' + (sl == null ? 'not joined yet' : sl < 0 ? 'ignored duplicate' : 'P' + (sl + 1)));
+    }
+    return L.join(String.fromCharCode(10));
+  },
   init() {
+    addEventListener('keydown', e => { if (e.code === 'F9') this.debug(); });
     addEventListener('gamepadconnected', e => { if (UI.ready) UI.toast('CONTROLLER CONNECTED', 'PRESS ANY BUTTON TO JOIN'); });
     addEventListener('gamepaddisconnected', e => {
       const i = e.gamepad.index, sl = this.slots[i];
@@ -239,7 +260,9 @@ const PAD = {
       delete this.slots[i]; delete this.prevBtn[i]; delete this.prevAct[i]; delete this.ctx[i]; delete this.rep[i];
     });
   },
-  list() { try { return navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected !== false) : []; } catch (e) { return []; } },
+  // headsets, mice, keyboards etc. also show up as "gamepads" in the browser: keep only real game controllers
+  isPad(g) { return g.mapping === 'standard' || this.isSony(g) || g.buttons.length >= 10; },
+  list() { try { return navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected !== false && this.isPad(g)) : []; } catch (e) { return []; } },
   count() { return Object.values(this.slots).filter(v => v >= 0).length; },
   slotOf(gp) { return this.slots[gp.index]; },
   isSony(gp) { return /054c|dualsense|dualshock|wireless controller|playstation/i.test(gp.id); },
@@ -279,7 +302,21 @@ const PAD = {
     UI.toast('CONTROLLER SWAPPED', o != null ? 'P1 <-> P2' : 'NOW PLAYER ' + (other + 1)); SFX.select();
     if (G.screen === 'select') SEL.footer();
   },
+  chip: null, chipT: 0,
+  status() {   // small always-visible hint (menus only): is a controller detected?
+    if (!this.chip) {
+      const c = this.chip = document.createElement('div');
+      c.style.cssText = "position:absolute;left:14px;bottom:12px;z-index:50;font-family:'Press Start 2P',monospace;font-size:11px;color:#fff;text-shadow:2px 2px 0 #000;pointer-events:none;opacity:.9";
+      $('#stage').appendChild(c);
+    }
+    const n = this.count(), has = this.list().length;
+    const show = G.screen !== 'fight' && G.screen !== 'vs' && !(G.B && G.B.paused === false && G.screen === 'fight');
+    this.chip.style.display = show ? 'block' : 'none';
+    this.chip.innerHTML = n ? '<span style="color:#3dff7a">PS5 CONTROLLER: ' + n + ' CONNECTED</span>' : has ? '<span style="color:#ffcf3a">CONTROLLER FOUND - PRESS ANY BUTTON</span>' : '<span style="color:#aaa">NO CONTROLLER - CONNECT AND PRESS ANY BUTTON (F9 = INFO)</span>';
+  },
   poll() {
+    if (this.dbg) this.dbg.textContent = this.debugText();
+    if (++this.chipT % 20 === 1) this.status();
     const pads = this.list(), joiners = [];
     for (const gp of pads) {
       const i = gp.index, cur = this.read(gp), prevB = this.prevBtn[i] || new Set();
@@ -4700,7 +4737,7 @@ async function boot() {
   $('#s-load').onclick = () => { if (UI.ready) G.toMenu(); };
   await loadAssets(p => { $('#loadfill').style.width = (p * 100).toFixed(0) + '%'; });
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
-  $('#loadmsg').innerHTML = '<span class="blink">CLICK OR PRESS ANY KEY TO START</span>';
+  $('#loadmsg').innerHTML = '<span class="blink">PRESS ANY KEY OR CONTROLLER BUTTON TO START</span>';
   if (ASSET_ISSUES.length) $('#loadwarn').textContent = 'Could not load: ' + ASSET_ISSUES.join(', ') + ' — fallback graphics in use for those.';
   UI.ready = true;
   if (KEYS_MIGRATED) setTimeout(() => UI.toast('CONTROLS UPDATED', 'NEW KEYS FOR SPECIAL 1 / 2 / 3'), 800);
